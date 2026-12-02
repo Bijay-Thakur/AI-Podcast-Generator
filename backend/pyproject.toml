@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools==80.9.0", "wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voxgen-local"
+version = "0.1.0"
+requires-python = ">=3.12,<3.15"
+dependencies = ["fastapi==0.141.1", "pydantic==2.13.5", "httpx==0.28.1", "uvicorn==0.40.0"]
+
+[project.optional-dependencies]
+test = ["pytest==9.1.1", "ruff==0.17.6"]
+
+[tool.setuptools.packages.find]
+include = ["voxgen*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
