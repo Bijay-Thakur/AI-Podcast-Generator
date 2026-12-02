@@ -18,6 +18,9 @@ Write-Output 'VoxGen Local doctor (no downloads or license acceptance)'
 Tool python; Tool node; Tool npm.cmd; Tool ollama; Tool ffmpeg; Tool ffprobe; Tool nvidia-smi
 python --version
 node --version
+$drive = [IO.DriveInfo]::new((Get-Location).Path.Substring(0, 3))
+Write-Output "Workspace disk free bytes: $($drive.AvailableFreeSpace)"
+if ($drive.AvailableFreeSpace -lt 1000000000) { Write-Output 'LOW DISK: at least 1 GB free is recommended for local artifacts' }
 if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
   nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
 }

@@ -1,0 +1,69 @@
+# VoxGen Local verification report — 2026-12-02
+
+**Decision: NOT READY for release.** This report distinguishes executable code and mock checks from real-model acceptance. It applies to local feature branch `feature/voxgen-local-first` based on `739afa9e05e984da1b00f86f826bbb770eac8d0f`. Public deployment and remote services were not changed.
+
+## Environment and command evidence
+
+Windows workstation: Python 3.14.7 (3.12 unavailable), Node 24.19.0, npm 11.17.0, RTX 5070 Laptop GPU, 8151 MiB VRAM, NVIDIA driver 591.91. Ollama, VoiceStudio, FFmpeg and ffprobe are absent. No real model digest, VoiceStudio version, TTS checkpoint hash, GPU utilization under inference, or benchmark speed was measured. `scripts/doctor.ps1` reports both model services missing. The optional `experiments/local_podcast.py` did not run.
+
+| Command | Actual result |
+|---|---|
+| Baseline `npm.cmd ci --cache .\.npm-cache` | PASS, 528 packages; 39 baseline advisories |
+| Baseline `npm.cmd run build` | PASS before edits |
+| Baseline `npm.cmd run lint` | FAIL before edits: no ESLint config |
+| Baseline `npm.cmd test -- --run` | FAIL before edits: no test script |
+| `.\.venv\Scripts\python.exe -m pytest backend/tests -q --basetemp local-data/pytest-venv` | PASS, 14 tests, one Starlette deprecation warning |
+| `.\.venv\Scripts\ruff.exe check backend scripts/backup.py scripts/export_openapi.py experiments/local_podcast.py` | PASS |
+| `npm.cmd run api:types`; `npm.cmd run build`; `npm.cmd run lint` | PASS after changes |
+| `npm.cmd run test:ui` | PASS, initial dashboard server-render smoke only |
+| `.\.venv\Scripts\python.exe -m pip_audit -r backend\requirements.lock` | PASS on final lockfile: no known vulnerabilities found |
+| `npm.cmd audit --json` | FAIL release gate: 38 advisories, 4 critical (before transient frontend test package experiment; see below) |
+| `npm.cmd audit --omit=dev --json` | FAIL release gate: 7 runtime advisories, 1 critical (`proxy-addr`) |
+| `scripts/smoke.ps1` with local API running | Exit 1 as designed: readiness degraded, Ollama/speech/FFmpeg/model false |
+| Local `curl.exe` to API and Vite | API liveness JSON and Vite HTML returned over loopback |
+| Browser UI automation | BLOCKED: browser access host unavailable |
+
+The temporary Vitest 0.34 test dependency was removed after it introduced two critical dev advisories. No Vitest/Playwright browser tests were executed. Python and npm SBOMs were generated under ignored `local-data/`; the first Python SBOM attempt was blocked by sandbox network permission, and the escalated rerun succeeded.
+
+## Phase checkpoints
+
+| Phase | Status | Verified | Remaining |
+|---|---|---|---|
+| P0 audit/rollback | COMPLETE | Baseline SHA, build, source inventory, unchanged plan hash, branch and rollback | Hosted baseline generation not exercised without keys |
+| P1 model preflight | PARTIAL | Doctor runs; local-only spike compiles; hardware captured | Install/review Ollama, VoiceStudio, FFmpeg, Python 3.12; real clips and latency |
+| P2 API/persistence | PARTIAL | CRUD, revision conflicts, backup/restore, additive migration test, OpenAPI | Python 3.12 and fresh Windows test |
+| P3 local dialogue | PARTIAL | Fixed-loopback mock contracts, bounded JSON repair, outline/draft/refine code and revision tests | 20 real topics, first-pass rate, human ratings |
+| P4 durable worker | PARTIAL | Separate process, lease/heartbeat, idempotency, cancel/retry and stale recovery under tests | Actual kill/restart, disk-full and simultaneous-worker stress |
+| P5 speech/audio | PARTIAL | Mock VoiceStudio contract, canonical PCM sample-boundary test, manifest/worker orchestration | Real 2-voice TTS, FFmpeg mastering, playable 5-minute WAV/MP3, listening QA |
+| P6 studio UI | PARTIAL | Build/lint, initial dashboard SSR, typed API requests, server-sourced revisions/jobs | Browser flow, keyboard, responsive and screen-reader checks |
+| P7 QA/hardening | PARTIAL | 14 backend tests, Ruff, npm/pip audits, SBOM, mock local-only transport | Real offline/egress, frontend interaction/E2E, stress and performance |
+| P8 docs/packaging | PARTIAL | README, API/privacy/license/rollback docs, doctor/dev/smoke/backup scripts, CI draft | Fresh Windows manual setup, legal review and all release gates |
+
+## G-01 through G-12 release gates
+
+| Gate | Status | Evidence and blocker |
+|---|---|---|
+| G-01 Baseline integrity | PASS | Baseline `npm ci` and `npm run build` succeeded, audit recorded; `vercel.json` unchanged and `main` preserved. Actual paid-provider workflow was not exercised. |
+| G-02 Local-only inference | BLOCKED | Fixed `127.0.0.1` adapter URLs and `httpx` mock transport assertions pass. External egress denial with real cached models not run. |
+| G-03 LLM correctness | BLOCKED | Schema, repair cap, revision tests pass. The 20-topic dataset exists but was not run against Qwen; no 95% first-pass claim. |
+| G-04 Speech correctness | BLOCKED | Mock WAV contract and worker orchestration pass; mock encoder output is explicitly not a valid MP3. Real two-voice/5-minute export not run. |
+| G-05 Timeline correctness | BLOCKED | Synthetic 2400+6000+4800 frame fixture matches 13200 frames exactly. Browser seek alignment and mastered output not verified. |
+| G-06 Job durability | BLOCKED | Duplicate key, queued cancel/retry, stale lease recovery, artifact publication mock tests pass. Forced worker kill, disk-full and concurrency stress not run. |
+| G-07 Security | BLOCKED | Host/origin/local-header/UUID and bounded-input checks tested; fixed loopback model endpoints. Full path/symlink, large upload, secret scan, non-loopback listener and failure-injection suite incomplete. |
+| G-08 License/consent | BLOCKED | Model-card licenses and VoiceStudio AGPL notice inventoried; exact installed digests and VoxGen root/asset rights unresolved. Render requires explicit review flag and digest, which are not set here. |
+| G-09 Data integrity | BLOCKED | CRUD, SQLite backup/restore and pre-migration snapshot tests pass; no full disk or interrupted publish test. |
+| G-10 UX | BLOCKED | Type/build/lint and initial SSR dashboard pass. Browser host unavailable; no dynamic E2E, responsive or WCAG 2.2 AA audit. |
+| G-11 Dependencies | FAIL | Final Python lockfile audit found no known issues; npm audit reports 38 advisories including four critical and runtime reports seven including one critical. CI is a draft and was not run. |
+| G-12 Windows setup | BLOCKED | Doctor runs and reports missing services. Python 3.12, FFmpeg/VoiceStudio and fresh install validation absent. |
+
+## Security and dependency decision
+
+The critical runtime `proxy-addr` advisory sits in an old Express dependency chain. No tracked source imports Express, CORS, dotenv or express-rate-limit; `server.js` is missing. Removing those old packages was attempted to reduce risk, but **automatic approval review rejected that action** because changing the shared manifest/lockfile could affect the preserved production build. No workaround was used. The risk remains open; the maintainer must authorize and test a separate dependency removal or update against the production build. The two newly introduced critical Vitest advisories were avoided by removing only the newly added test packages.
+
+## Next required actions
+
+1. Resolve the root license and asset rights; review exact VoiceStudio and model terms. Set the local review flag only after human review and record the actual checkpoint SHA256.
+2. Install Python 3.12, Ollama Qwen3.5 4B, pinned VoiceStudio/KittenTTS and FFmpeg/ffprobe from official sources; run doctor and real local model tests. No setup script accepts terms or downloads models.
+3. Run the 20-topic evaluation, two-voice 5-minute render, egress-denied offline smoke, audio probe/listening and benchmark measurements.
+4. Run actual worker kill/cancel/disk-full/restart tests and browser E2E/accessibility on a fresh Windows installation.
+5. Resolve npm advisories with a production-preserving dependency change and rerun audits/CI. Do not merge, deploy or label production-ready until all twelve gates pass.

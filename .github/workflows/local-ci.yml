@@ -1,0 +1,28 @@
+name: Local-first checks
+on:
+  pull_request:
+  push:
+    branches: [feature/voxgen-local-first]
+jobs:
+  mock-checks:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m venv .venv
+      - run: .\.venv\Scripts\python.exe -m pip install -r backend\requirements.lock
+      - run: .\.venv\Scripts\python.exe -m pip install --no-deps -e backend
+      - run: .\.venv\Scripts\python.exe -m pytest backend\tests -q --basetemp local-data\pytest
+      - run: .\.venv\Scripts\ruff.exe check backend scripts\backup.py scripts\export_openapi.py experiments\local_podcast.py
+      - run: .\.venv\Scripts\ruff.exe format --check backend scripts\backup.py scripts\export_openapi.py experiments\local_podcast.py
+      - run: npm.cmd ci
+      - run: npm.cmd run api:types
+      - run: npm.cmd run lint
+      - run: npm.cmd run test:ui
+      - run: npm.cmd run build
+      - run: npm.cmd audit --audit-level=critical
