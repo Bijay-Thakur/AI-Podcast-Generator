@@ -27,3 +27,39 @@ yarn-error.log*
 # System files
 .DS_Store
 Thumbs.db
+
+# Local-first runtime and test data
+.npm-cache/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+*.sqlite3*
+*.db
+*.wav
+*.mp3
+*.flac
+*.ogg
+model-cache/
+checkpoints/
+hf-cache/
+local-data/
+
+# Local-first runtime and test data
+.npm-cache/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+*.sqlite3*
+*.db
+*.wav
+*.mp3
+*.flac
+*.ogg
+model-cache/
+checkpoints/
+hf-cache/
+local-data/
