@@ -12,7 +12,7 @@ Windows workstation: Python 3.14.7 (3.12 unavailable), Node 24.19.0, npm 11.17.0
 | Baseline `npm.cmd run build` | PASS before edits |
 | Baseline `npm.cmd run lint` | FAIL before edits: no ESLint config |
 | Baseline `npm.cmd test -- --run` | FAIL before edits: no test script |
-| `.\.venv\Scripts\python.exe -m pytest backend/tests -q --basetemp local-data/pytest-venv` | PASS, 14 tests, one Starlette deprecation warning |
+| `.\.venv\Scripts\python.exe -m pytest backend/tests -q --basetemp local-data/pytest-venv` | PASS, 15 tests, one Starlette deprecation warning |
 | `.\.venv\Scripts\ruff.exe check backend scripts/backup.py scripts/export_openapi.py experiments/local_podcast.py` | PASS |
 | `npm.cmd run api:types`; `npm.cmd run build`; `npm.cmd run lint` | PASS after changes |
 | `npm.cmd run test:ui` | PASS, initial dashboard server-render smoke only |
@@ -36,7 +36,7 @@ The temporary Vitest 0.34 test dependency was removed after it introduced two cr
 | P4 durable worker | PARTIAL | Separate process, lease/heartbeat, idempotency, cancel/retry and stale recovery under tests | Actual kill/restart, disk-full and simultaneous-worker stress |
 | P5 speech/audio | PARTIAL | Mock VoiceStudio contract, canonical PCM sample-boundary test, manifest/worker orchestration | Real 2-voice TTS, FFmpeg mastering, playable 5-minute WAV/MP3, listening QA |
 | P6 studio UI | PARTIAL | Build/lint, initial dashboard SSR, typed API requests, server-sourced revisions/jobs | Browser flow, keyboard, responsive and screen-reader checks |
-| P7 QA/hardening | PARTIAL | 14 backend tests, Ruff, npm/pip audits, SBOM, mock local-only transport | Real offline/egress, frontend interaction/E2E, stress and performance |
+| P7 QA/hardening | PARTIAL | 15 backend tests, Ruff, npm/pip audits, SBOM, mock local-only transport | Real offline/egress, frontend interaction/E2E, stress and performance |
 | P8 docs/packaging | PARTIAL | README, API/privacy/license/rollback docs, doctor/dev/smoke/backup scripts, CI draft | Fresh Windows manual setup, legal review and all release gates |
 
 ## G-01 through G-12 release gates
@@ -49,7 +49,7 @@ The temporary Vitest 0.34 test dependency was removed after it introduced two cr
 | G-04 Speech correctness | BLOCKED | Mock WAV contract and worker orchestration pass; mock encoder output is explicitly not a valid MP3. Real two-voice/5-minute export not run. |
 | G-05 Timeline correctness | BLOCKED | Synthetic 2400+6000+4800 frame fixture matches 13200 frames exactly. Browser seek alignment and mastered output not verified. |
 | G-06 Job durability | BLOCKED | Duplicate key, queued cancel/retry, stale lease recovery, artifact publication mock tests pass. Forced worker kill, disk-full and concurrency stress not run. |
-| G-07 Security | BLOCKED | Host/origin/local-header/UUID and bounded-input checks tested; fixed loopback model endpoints. Full path/symlink, large upload, secret scan, non-loopback listener and failure-injection suite incomplete. |
+| G-07 Security | BLOCKED | Host/origin/local-header, oversized body and path-escape checks tested; fixed loopback model endpoints. Symlink, secret scan, non-loopback listener and failure-injection suite incomplete. |
 | G-08 License/consent | BLOCKED | Model-card licenses and VoiceStudio AGPL notice inventoried; exact installed digests and VoxGen root/asset rights unresolved. Render requires explicit review flag and digest, which are not set here. |
 | G-09 Data integrity | BLOCKED | CRUD, SQLite backup/restore and pre-migration snapshot tests pass; no full disk or interrupted publish test. |
 | G-10 UX | BLOCKED | Type/build/lint and initial SSR dashboard pass. Browser host unavailable; no dynamic E2E, responsive or WCAG 2.2 AA audit. |

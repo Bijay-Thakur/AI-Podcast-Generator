@@ -33,6 +33,12 @@ def test_projects_revisions_approval_and_security(tmp_path):
     )
     assert (
         api.post(
+            "/api/v1/projects", headers=headers, content=b"x" * 2_000_001
+        ).status_code
+        == 413
+    )
+    assert (
+        api.post(
             "/api/v1/projects",
             headers={**headers, "Origin": "https://evil.example"},
             json={"title": "A", "topic": "Local AI"},
@@ -110,6 +116,57 @@ def test_projects_revisions_approval_and_security(tmp_path):
     missing = api.get(f"/api/v1/projects/{project_id}")
     assert missing.status_code == 404
     assert missing.json()["error"]["request_id"]
+
+
+def test_artifact_path_cannot_escape_project_root(tmp_path):
+    api, headers = client(tmp_path)
+    project = api.post(
+        "/api/v1/projects", headers=headers, json={"title": "A", "topic": "Local AI"}
+    ).json()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("private", encoding="utf-8")
+    job_id, artifact_id = str(uuid.uuid4()), str(uuid.uuid4())
+    db = Database(tmp_path / "voxgen.sqlite3")
+    with db.transaction() as con:
+        con.execute(
+            "INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                job_id,
+                project["id"],
+                None,
+                "outline",
+                "completed",
+                "completed",
+                100,
+                1,
+                "path-test-12345",
+                "{}",
+                None,
+                None,
+                0,
+                None,
+                now(),
+                now(),
+            ),
+        )
+        con.execute(
+            "INSERT INTO artifacts VALUES(?,?,?,?,?,?,?,?,?)",
+            (
+                artifact_id,
+                job_id,
+                project["id"],
+                "transcript",
+                str(outside),
+                "0" * 64,
+                "text/plain",
+                None,
+                "complete",
+            ),
+        )
+    assert (
+        api.get(f"/api/v1/projects/{project['id']}/artifacts/{artifact_id}").status_code
+        == 404
+    )
 
 
 def test_backup_restore(tmp_path):

@@ -13,7 +13,7 @@ Before: browser React UI → Vercel serverless Gemini/OpenAI/ElevenLabs; browser
 - `backend/pyproject.toml`, `backend/requirements.lock`, `backend/openapi.json`, `backend/voxgen/**`: FastAPI contracts, SQLite migration, local LLM/TTS adapters, worker, PCM/audio mastering and evaluation dataset.
 - `backend/tests/**`: persistence, revision, security boundary, worker, sample timeline, adapter mock checks.
 - `scripts/doctor.ps1`, `dev.ps1`, `smoke.ps1`, `backup.py`, `export_openapi.py`, `ui-smoke.mjs`, `experiments/local_podcast.py`: setup diagnostics, loopback launch, safe backup, contract generation and optional integration spike.
-- `README.md`, `CHANGELOG.md`, `docs/**`, `.github/workflows/local-ci.yml`: architecture, baseline, licensing, API/privacy, legacy README, verification and CI draft.
+- `README.md`, `CHANGELOG.md`, `docs/**`, `.github/workflows/local-ci.yml`: architecture, baseline, licensing, API/privacy, archived legacy setup guides, verification and CI draft.
 
 ## User journey status
 

@@ -10,3 +10,4 @@
 | `vite.config.ts` | Local dev proxy to port 8000 | `vercel.json` untouched |
 
 The new SQLite layout is additive; migration snapshots precede schema changes. No existing local database was found in this workspace.
+Superseded paid-provider setup and troubleshooting guides are retained under `docs/legacy/`.
