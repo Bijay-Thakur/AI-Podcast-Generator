@@ -35,6 +35,8 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.pyc
+*.egg-info/
+*.egg-info/
 *.sqlite3*
 *.db
 *.wav
