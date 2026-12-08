@@ -140,7 +140,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     async def local_get(url: str) -> dict | None:
         try:
             async with httpx.AsyncClient(
-                timeout=2, follow_redirects=False, trust_env=False
+                timeout=8, follow_redirects=False, trust_env=False
             ) as client:
                 response = await client.get(url)
                 response.raise_for_status()
@@ -233,9 +233,9 @@ def create_app(config: Config | None = None) -> FastAPI:
                 "Start VoiceStudio and install KittenTTS",
                 retryable=True,
             )
-        values = (
-            data.get("data", data.get("voices", [])) if isinstance(data, dict) else data
-        )
+        from voxgen.infrastructure.speech import installed_preset_voices
+
+        values = installed_preset_voices(data, model_id)
         return [
             {
                 "id": v.get("id", v.get("voice_id", "")),

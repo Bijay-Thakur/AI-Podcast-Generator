@@ -47,6 +47,8 @@ model-cache/
 checkpoints/
 hf-cache/
 local-data/
+VoiceStudio/
+VoiceStudio/
 
 # Local-first runtime and test data
 .npm-cache/

@@ -1,5 +1,13 @@
 # VoxGen Local verification report — 2026-12-02
 
+## Local model setup update — 2026-12-08
+
+- Installed Ollama 0.40.21 and pulled `qwen3.5:4b` (`d8b0f5e9760c`, 3.3 GB). `ollama ps` showed the model loaded 100% on the RTX 5070 GPU at 4096 context tokens. A real VoxGen adapter call produced a five-section outline and a 28-turn HOST/GUEST dialogue in 23.4 seconds on a warm model. Initial outline output contained placeholder labels; the prompt and validation were tightened, then a real outline returned topic-specific descriptions.
+- Installed VoiceStudio 0.5.10 from the project's linked `VoiceStudio-Labs/VoiceStudio` official mirror because the previously documented `debpalash/VoiceStudio` URL returned 404. The Windows release binary is unsigned; its SHA-256 matched both the release asset digest and the project's download page: `8d4233e91e7b96f301ceee94bb004ed87a54fe99aa4e41fadcab056de77399a7`. It installed under `D:\Projects\VoxGen AI\VoiceStudio` and is excluded from Git. Local `/health` returned `ok` on CUDA.
+- The VoiceStudio 0.5.10 voice endpoint exposes KittenTTS presets through `engines[].preset_voices`, while `voices[]` also contains aliases to the active OmniVoice engine. VoxGen's discovery was changed to select only the exact KittenTTS presets. A real KittenTTS request returned a 24 kHz, mono, 16-bit WAV: female preset 5.58 seconds, male preset 4.60 seconds. The test files are ignored under `local-data/`.
+- Started Vite, FastAPI and a local worker using ignored `local-data/demo`. The readiness endpoint reported Ollama/model and VoiceStudio available, while FFmpeg and the speech review/checkpoint gates remained false. The live `/api/v1/voices?model_id=kittentts` returned exactly eight preset voices. A project created through the API queued an outline job that completed and stored a 30-turn draft revision with the full Qwen model digest. The browser UI itself was not automated.
+- `backend/tests`: 15 passed, one Starlette deprecation warning. Ruff passed on `backend/`. No real FFmpeg export or full VoxGen render was run. The exact KittenTTS checkpoint file digest, explicit model/voice rights review, audio listening QA and all other open release gates remain outstanding. The current smoke clips are local setup evidence, not commercial-release clearance.
+
 **Decision: NOT READY for release.** This report distinguishes executable code and mock checks from real-model acceptance. It applies to local feature branch `feature/voxgen-local-first` based on `739afa9e05e984da1b00f86f826bbb770eac8d0f`. Public deployment and remote services were not changed.
 
 ## Environment and command evidence

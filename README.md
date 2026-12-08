@@ -4,7 +4,7 @@ VoxGen Local is an in-progress, single-user podcast studio for a Windows worksta
 
 ## What is implemented
 
-The local path has a React studio, a FastAPI `/api/v1` service, SQLite projects and immutable script revisions, a separate durable worker, an Ollama adapter, a VoiceStudio adapter, PCM audio assembly, and WAV/MP3/transcript/manifest export. Mock tests cover core data and worker paths. Real model generation, audio export, offline operation, fresh Windows setup, and accessibility acceptance are still unverified on this workstation because Ollama, VoiceStudio, FFmpeg and Python 3.12 are absent. See [verification report](docs/verification-report.md).
+The local path has a React studio, a FastAPI `/api/v1` service, SQLite projects and immutable script revisions, a separate durable worker, an Ollama adapter, a VoiceStudio adapter, PCM audio assembly, and WAV/MP3/transcript/manifest export. Ollama 0.40.21 with Qwen3.5 4B and VoiceStudio 0.5.10 with KittenTTS have produced a real dialogue and two short voice clips on this workstation. FFmpeg, Python 3.12, full podcast rendering, offline operation, fresh Windows setup, and accessibility acceptance remain unverified. See [verification report](docs/verification-report.md).
 
 ## Windows development setup
 
@@ -20,7 +20,7 @@ ollama pull qwen3.5:4b
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\doctor.ps1
 ```
 
-Install a pinned VoiceStudio Windows release separately, review its AGPL license and the exact KittenTTS Mini 0.8 checkpoint terms, install that engine, and check its available voice IDs through `http://127.0.0.1:3900/v1/audio/voices`. Record the exact checkpoint SHA256. Only after personally reviewing the terms, set `VOXGEN_KITTEN_TERMS_REVIEWED=1` and `VOXGEN_KITTEN_CHECKPOINT_SHA256=<64 hex digits>` in the local shell. VoxGen does not set either value for you.
+Install a pinned VoiceStudio Windows release separately, review its AGPL license and the exact KittenTTS Mini 0.8 checkpoint terms, install that engine, and check its available voice IDs through `http://127.0.0.1:3900/v1/audio/voices` under the `engines` entry for `kittentts`. On this workstation, VoiceStudio 0.5.10 was installed from the project's linked official mirror; the original upstream GitHub URL was unavailable on 2026-12-08. Record the exact checkpoint SHA256. Only after personally reviewing the terms, set `VOXGEN_KITTEN_TERMS_REVIEWED=1` and `VOXGEN_KITTEN_CHECKPOINT_SHA256=<64 hex digits>` in the local shell. VoxGen does not set either value for you.
 
 ```powershell
 $env:VOXGEN_KITTEN_TERMS_REVIEWED = '1' # only after your review

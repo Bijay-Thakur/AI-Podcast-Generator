@@ -19,6 +19,22 @@ class SpeechError(RuntimeError):
     pass
 
 
+def installed_preset_voices(data: object, model_id: str) -> list[dict]:
+    if not isinstance(data, dict):
+        return []
+    for engine in data.get("engines", []):
+        if not isinstance(engine, dict) or engine.get("id") != model_id:
+            continue
+        if not engine.get("available"):
+            return []
+        return [
+            {"id": voice, "name": voice, "languages": ["en"]}
+            for voice in engine.get("preset_voices", [])
+            if isinstance(voice, str) and voice
+        ]
+    return []
+
+
 class VoiceStudioProvider:
     def __init__(self, config: Config):
         self.config = config
@@ -42,9 +58,7 @@ class VoiceStudioProvider:
         if model_id != self.config.speech_model:
             raise SpeechError("Unsupported speech model")
         data = await self._get("/v1/audio/voices")
-        return (
-            data.get("data", data.get("voices", [])) if isinstance(data, dict) else data
-        )
+        return installed_preset_voices(data, model_id)
 
     async def synthesize(self, text: str, voice_id: str) -> bytes:
         if not 3 <= len(text) <= 1500 or not voice_id or len(voice_id) > 100:
