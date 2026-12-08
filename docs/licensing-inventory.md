@@ -13,3 +13,5 @@ Status is **REVIEW REQUIRED** for distribution. The root README claims MIT but n
 | OmniVoice default weights | Non-commercial terms in plan, disabled | No default enablement |
 
 No model downloads, hosted inference, license acceptance, or voice cloning are performed by VoxGen setup scripts. Preset voices must be discovered from the local engine; user supplied voice references are out of v1 scope.
+
+On 2026-12-08 the user confirmed review of the VoiceStudio and KittenTTS terms for **personal use**. VoxGen recorded that review in the local demo database for the exact installed ONNX digest shown above. This does not establish commercial output, voice, redistribution, or product distribution rights; the release gate remains open.

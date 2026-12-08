@@ -21,6 +21,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/speech-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Speech Review */
+        get: operations["speech_review_api_v1_speech_review_get"];
+        put?: never;
+        /** Record Speech Review */
+        post: operations["record_speech_review_api_v1_speech_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/ready": {
         parameters: {
             query?: never;
@@ -396,6 +414,21 @@ export interface components {
             /** Voice Id */
             voice_id?: string | null;
         };
+        /** SpeechReviewInput */
+        SpeechReviewInput: {
+            /**
+             * Acknowledged
+             * @constant
+             */
+            acknowledged: true;
+            /**
+             * Intended Use
+             * @constant
+             */
+            intended_use: "personal";
+            /** Expected Digest */
+            expected_digest: string;
+        };
         /** Turn */
         Turn: {
             /** Position */
@@ -451,6 +484,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    speech_review_api_v1_speech_review_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    record_speech_review_api_v1_speech_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeechReviewInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -21,6 +21,56 @@
         }
       }
     },
+    "/api/v1/speech-review": {
+      "get": {
+        "summary": "Speech Review",
+        "operationId": "speech_review_api_v1_speech_review_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Record Speech Review",
+        "operationId": "record_speech_review_api_v1_speech_review_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeechReviewInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health/ready": {
       "get": {
         "summary": "Ready",
@@ -1088,6 +1138,33 @@
           "persona"
         ],
         "title": "Speaker"
+      },
+      "SpeechReviewInput": {
+        "properties": {
+          "acknowledged": {
+            "type": "boolean",
+            "const": true,
+            "title": "Acknowledged"
+          },
+          "intended_use": {
+            "type": "string",
+            "const": "personal",
+            "title": "Intended Use"
+          },
+          "expected_digest": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$",
+            "title": "Expected Digest"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "acknowledged",
+          "intended_use",
+          "expected_digest"
+        ],
+        "title": "SpeechReviewInput"
       },
       "Turn": {
         "properties": {

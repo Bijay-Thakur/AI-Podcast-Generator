@@ -15,6 +15,12 @@
 - Located VoiceStudio's cached Hugging Face revision `c02725660cea441db4c383af69f1f26f5cd00947`: ONNX SHA-256 `0f5bbae4fc4800c98dbc544a87ecfa79510de2fb8222db30d12e5bfe9177df91`; `voices.npz` SHA-256 `40ad2638952b77b7b2f30127e2608e169fc69dd256b53bd8aaa3409a33193c42`. Current readiness has Ollama, its model, VoiceStudio, and FFmpeg available. It remains `degraded` because the user has not reviewed the KittenTTS terms or set the review and checkpoint environment values. No review flag was set, and no full render was attempted.
 - Follow-up checks: 15 backend tests passed (one upstream deprecation warning), Ruff passed, frontend build passed, ESLint passed, and doctor found both model services plus portable FFmpeg/ffprobe. Vite served HTML over loopback with `curl.exe`; the Vite proxy returned readiness JSON. PowerShell `Invoke-WebRequest` returned 404 on the UI route in this shell even while `curl.exe` returned 200, so browser UI behavior remains unverified.
 
+### Audio generation and studio redesign follow-up — 2026-12-08
+
+- User reported repeated HTTP 403 on `render-jobs`. The backend was enforcing a model terms review and digest gate, but the UI allowed the render button to send the request without explaining or completing the review. Added `GET/POST /api/v1/speech-review`: the API hashes the installed KittenTTS ONNX checkpoint, requires an explicit personal-use review action for that exact digest, and stores it in `model_records`. A changed checkpoint invalidates the review. The render button is disabled until review, approved revision, two voices, and local services are ready. No license was accepted by the agent; the user explicitly confirmed review of VoiceStudio and KittenTTS for personal use in chat, and that review was recorded locally against SHA-256 `0f5bbae4fc4800c98dbc544a87ecfa79510de2fb8222db30d12e5bfe9177df91`.
+- Render job `8cb7af51-d08d-43cd-b97b-c0402f2261f5` for project `481605c0-4232-440e-8d5c-8cee537272f3` completed all 30 turns with male/female KittenTTS presets. It published WAV, MP3, transcript and manifest artifacts under ignored `local-data/demo`. `ffprobe` measured WAV 359.346500 seconds and MP3 359.368542 seconds; the timeline has 30 entries and ends at 8,624,316 samples. WAV and MP3 SHA-256 matched their database artifact records. FFmpeg decoded the MP3 without an error and measured mean volume -19.5 dB and peak -3.4 dB. A ranged HTTP GET returned 206 and 16 bytes. Media responses now use inline disposition for in-app playback; exports retain download links.
+- Replaced the local UI's full-screen purple gradient with a responsive, pastel claymorphism studio: tactile cards and controls, a workspace navigation rail, focused setup/script/audio views, section-based turn editing, service status and job progress, and an explicit voice review card. `npm run build`, `npm run lint`, and the initial-dashboard server-render smoke pass; 16 backend tests and Ruff pass. The browser access host was unavailable, so the new dynamic UI, keyboard flow, screen readers, and actual human listening remain unverified. The local API and Vite respond over loopback. Readiness is `ready` for this reviewed personal-use setup.
+
 **Decision: NOT READY for release.** This report distinguishes executable code and mock checks from real-model acceptance. It applies to local feature branch `feature/voxgen-local-first` based on `739afa9e05e984da1b00f86f826bbb770eac8d0f`. Public deployment and remote services were not changed.
 
 ## Original environment and command evidence (2026-12-02)
@@ -40,7 +46,7 @@ Windows workstation: Python 3.14.7 (3.12 unavailable), Node 24.19.0, npm 11.17.0
 
 The temporary Vitest 0.34 test dependency was removed after it introduced two critical dev advisories. No Vitest/Playwright browser tests were executed. Python and npm SBOMs were generated under ignored `local-data/`; the first Python SBOM attempt was blocked by sandbox network permission, and the escalated rerun succeeded.
 
-## Phase checkpoints
+## Original phase checkpoints (2026-12-02)
 
 | Phase | Status | Verified | Remaining |
 |---|---|---|---|
@@ -54,7 +60,7 @@ The temporary Vitest 0.34 test dependency was removed after it introduced two cr
 | P7 QA/hardening | PARTIAL | 15 backend tests, Ruff, npm/pip audits, SBOM, mock local-only transport | Real offline/egress, frontend interaction/E2E, stress and performance |
 | P8 docs/packaging | PARTIAL | README, API/privacy/license/rollback docs, doctor/dev/smoke/backup scripts, CI draft | Fresh Windows manual setup, legal review and all release gates |
 
-## G-01 through G-12 release gates
+## Original G-01 through G-12 release gates (2026-12-02)
 
 | Gate | Status | Evidence and blocker |
 |---|---|---|
@@ -77,8 +83,8 @@ The critical runtime `proxy-addr` advisory sits in an old Express dependency cha
 
 ## Next required actions
 
-1. Resolve the root license and asset rights; review exact VoiceStudio and model terms. Set the local review flag only after human review and record the actual checkpoint SHA256.
+1. Resolve the root license and asset rights. Personal-use review of the installed VoiceStudio/KittenTTS combination was recorded locally; commercial use and redistribution rights remain unresolved. A changed checkpoint requires another review.
 2. Validate with Python 3.12 on a fresh Windows setup. Ollama Qwen3.5 4B, VoiceStudio/KittenTTS and FFmpeg/ffprobe are installed and locally exercised on this workstation; no setup script accepts terms or downloads models.
-3. Run the 20-topic evaluation, two-voice 5-minute render, egress-denied offline smoke, audio probe/listening and benchmark measurements.
+3. Run the 20-topic evaluation, egress-denied offline smoke, human audio listening QA and benchmark measurements. One two-voice 5:59 render and media probe completed; broader acceptance remains open.
 4. Run actual worker kill/cancel/disk-full/restart tests and browser E2E/accessibility on a fresh Windows installation.
 5. Resolve npm advisories with a production-preserving dependency change and rerun audits/CI. Do not merge, deploy or label production-ready until all twelve gates pass.

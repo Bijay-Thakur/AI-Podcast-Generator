@@ -1,6 +1,6 @@
+import hashlib
 import json
 import os
-import re
 import shutil
 import uuid
 from contextvars import ContextVar
@@ -20,6 +20,7 @@ from voxgen.domain.models import (
     RefineInput,
     RenderInput,
     RevisionInput,
+    SpeechReviewInput,
     canonical_hash,
 )
 from voxgen.infrastructure.audio import sha256
@@ -32,6 +33,7 @@ from voxgen.infrastructure.db import (
 )
 
 request_id_context: ContextVar[str] = ContextVar("request_id", default="")
+KITTEN_REVISION = "c02725660cea441db4c383af69f1f26f5cd00947"
 
 
 def api_error(
@@ -155,6 +157,93 @@ def create_app(config: Config | None = None) -> FastAPI:
             for item in values
         )
 
+    def checkpoint_digest() -> str | None:
+        """Hash the exact local KittenTTS weight file without downloading it."""
+        custom = os.environ.get("VOXGEN_KITTEN_CHECKPOINT_PATH")
+        if custom:
+            candidates = [Path(custom)]
+        else:
+            local_app = os.environ.get("LOCALAPPDATA")
+            cache = (
+                Path(local_app) / "OmniVoice" / "hf_cache"
+                if local_app
+                else Path.home() / ".cache" / "huggingface" / "hub"
+            )
+            repo = cache / "models--KittenML--kitten-tts-mini-0.8" / "snapshots"
+            candidates = [repo / KITTEN_REVISION / "kitten_tts_mini_v0_8.onnx"]
+        for path in candidates:
+            try:
+                if not path.is_file():
+                    continue
+                digest = hashlib.sha256()
+                with path.open("rb") as source:
+                    for block in iter(lambda: source.read(1024 * 1024), b""):
+                        digest.update(block)
+                return digest.hexdigest()
+            except OSError:
+                continue
+        return None
+
+    def reviewed_digest(digest: str | None) -> str | None:
+        if not digest:
+            return None
+        recorded = db.row(
+            "SELECT digest FROM model_records WHERE provider=? AND checkpoint=? AND digest=? AND accepted_at IS NOT NULL",
+            ("voicestudio", "KittenML/kitten-tts-mini-0.8", digest),
+        )
+        if recorded:
+            return digest
+        if (
+            os.environ.get("VOXGEN_KITTEN_TERMS_REVIEWED") == "1"
+            and os.environ.get("VOXGEN_KITTEN_CHECKPOINT_SHA256", "").lower() == digest
+        ):
+            return digest
+        return None
+
+    @app.get("/api/v1/speech-review")
+    async def speech_review():
+        digest = checkpoint_digest()
+        return {
+            "model": "KittenML/kitten-tts-mini-0.8",
+            "checkpoint_sha256": digest,
+            "reviewed": bool(reviewed_digest(digest)),
+        }
+
+    @app.post("/api/v1/speech-review")
+    async def record_speech_review(payload: SpeechReviewInput):
+        digest = checkpoint_digest()
+        if not digest:
+            return api_error(
+                503,
+                "CHECKPOINT_MISSING",
+                "The KittenTTS checkpoint is not available locally",
+            )
+        if payload.expected_digest.lower() != digest:
+            return api_error(
+                409,
+                "CHECKPOINT_CHANGED",
+                "The installed KittenTTS checkpoint changed. Review its terms and digest again",
+            )
+        with db.transaction() as con:
+            con.execute(
+                "INSERT INTO model_records(id,provider,checkpoint,digest,license,accepted_at,runtime_version,device) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(provider,checkpoint,digest) DO UPDATE SET accepted_at=excluded.accepted_at, license=excluded.license",
+                (
+                    str(uuid.uuid4()),
+                    "voicestudio",
+                    "KittenML/kitten-tts-mini-0.8",
+                    digest,
+                    "Apache-2.0 declared; personal-use review recorded",
+                    now(),
+                    None,
+                    "cpu",
+                ),
+            )
+        return {
+            "model": "KittenML/kitten-tts-mini-0.8",
+            "checkpoint_sha256": digest,
+            "reviewed": True,
+        }
+
     @app.get("/api/v1/health/ready")
     async def ready():
         ollama = await local_get(cfg.ollama_url + "/api/tags")
@@ -163,6 +252,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             m.get("name") == cfg.llm_model for m in (ollama or {}).get("models", [])
         )
         disk = shutil.disk_usage(cfg.data_dir)
+        digest = checkpoint_digest()
+        reviewed = bool(reviewed_digest(digest))
         result = {
             "status": "ready"
             if model_ready
@@ -176,14 +267,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             "ffmpeg": bool(shutil.which("ffmpeg") and shutil.which("ffprobe")),
             "disk_free_bytes": disk.free,
             "model_ready": model_ready,
-            "speech_terms_reviewed": os.environ.get("VOXGEN_KITTEN_TERMS_REVIEWED")
-            == "1",
-            "speech_checkpoint_recorded": bool(
-                re.fullmatch(
-                    r"[a-fA-F0-9]{64}",
-                    os.environ.get("VOXGEN_KITTEN_CHECKPOINT_SHA256", ""),
-                )
-            ),
+            "speech_terms_reviewed": reviewed,
+            "speech_checkpoint_recorded": digest is not None,
         }
         if (
             not result["speech_terms_reviewed"]
@@ -212,7 +297,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 "available": speech_installed(
                     await local_get(cfg.speech_url + "/v1/models")
                 ),
-                "usage_allowed": os.environ.get("VOXGEN_KITTEN_TERMS_REVIEWED") == "1",
+                "usage_allowed": bool(reviewed_digest(checkpoint_digest())),
                 "capabilities": ["speech", "en"],
             },
         ]
@@ -551,18 +636,18 @@ def create_app(config: Config | None = None) -> FastAPI:
             return api_error(
                 409, "STALE_REVISION", "Approve the latest revision before rendering"
             )
-        if os.environ.get("VOXGEN_KITTEN_TERMS_REVIEWED") != "1":
+        digest = checkpoint_digest()
+        if not digest:
+            return api_error(
+                503,
+                "CHECKPOINT_MISSING",
+                "Install the KittenTTS checkpoint in local VoiceStudio before rendering",
+            )
+        if not reviewed_digest(digest):
             return api_error(
                 403,
                 "LICENSE_REVIEW_REQUIRED",
-                "Review exact KittenTTS and VoiceStudio terms, then set VOXGEN_KITTEN_TERMS_REVIEWED=1",
-            )
-        digest = os.environ.get("VOXGEN_KITTEN_CHECKPOINT_SHA256", "")
-        if not re.fullmatch(r"[a-fA-F0-9]{64}", digest):
-            return api_error(
-                403,
-                "CHECKPOINT_DIGEST_REQUIRED",
-                "Record the exact installed KittenTTS checkpoint SHA256 before rendering",
+                "Review VoiceStudio and KittenTTS terms in the local studio before rendering",
             )
         if not speech_installed(await local_get(cfg.speech_url + "/v1/models")):
             return api_error(
@@ -696,7 +781,14 @@ def create_app(config: Config | None = None) -> FastAPI:
             return api_error(
                 409, "ARTIFACT_CORRUPT", "Artifact hash does not match its manifest"
             )
-        return FileResponse(path, media_type=row["content_type"], filename=path.name)
+        return FileResponse(
+            path,
+            media_type=row["content_type"],
+            filename=path.name,
+            content_disposition_type="inline"
+            if row["kind"] in {"wav", "mp3"}
+            else "attachment",
+        )
 
     return app
 

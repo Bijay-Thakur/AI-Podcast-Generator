@@ -65,6 +65,11 @@ export interface Voice {
   languages: string[];
   cloning_supported: boolean;
 }
+export interface SpeechReview {
+  model: string;
+  checkpoint_sha256: string | null;
+  reviewed: boolean;
+}
 
 export class LocalApiError extends Error {
   constructor(
@@ -101,6 +106,13 @@ async function request<T>(
 
 export const localApi = {
   ready: () => request<Ready>("/health/ready"),
+  speechReview: () => request<SpeechReview>("/speech-review"),
+  recordSpeechReview: (digest: string) =>
+    request<SpeechReview>("/speech-review", "POST", {
+      acknowledged: true,
+      intended_use: "personal",
+      expected_digest: digest,
+    }),
   models: () =>
     request<
       {

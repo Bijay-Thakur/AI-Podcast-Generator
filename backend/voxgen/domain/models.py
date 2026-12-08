@@ -103,6 +103,12 @@ class RenderInput(StrictModel):
     idempotency_key: str = Field(min_length=8, max_length=100)
 
 
+class SpeechReviewInput(StrictModel):
+    acknowledged: Literal[True]
+    intended_use: Literal["personal"]
+    expected_digest: str = Field(pattern=r"^[a-fA-F0-9]{64}$")
+
+
 class OutlineInput(StrictModel):
     idempotency_key: str = Field(min_length=8, max_length=100)
 

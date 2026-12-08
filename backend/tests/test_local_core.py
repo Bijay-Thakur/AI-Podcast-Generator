@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 import shutil
@@ -17,6 +18,107 @@ from voxgen.worker import Worker
 
 def client(tmp_path):
     return TestClient(create_app(Config(data_dir=tmp_path))), {"x-voxgen-local": "1"}
+
+
+def test_speech_review_is_explicit_and_bound_to_installed_checkpoint(
+    tmp_path, monkeypatch
+):
+    checkpoint = tmp_path / "kitten_tts_mini_v0_8.onnx"
+    checkpoint.write_bytes(b"installed-local-weight")
+    digest = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+    monkeypatch.setenv("VOXGEN_KITTEN_CHECKPOINT_PATH", str(checkpoint))
+    monkeypatch.delenv("VOXGEN_KITTEN_TERMS_REVIEWED", raising=False)
+    monkeypatch.delenv("VOXGEN_KITTEN_CHECKPOINT_SHA256", raising=False)
+    api = TestClient(
+        create_app(Config(data_dir=tmp_path, speech_url="http://127.0.0.1:1"))
+    )
+    headers = {"x-voxgen-local": "1"}
+    status = api.get("/api/v1/speech-review").json()
+    review_input = {
+        "acknowledged": True,
+        "intended_use": "personal",
+        "expected_digest": digest,
+    }
+    assert status == {
+        "model": "KittenML/kitten-tts-mini-0.8",
+        "checkpoint_sha256": digest,
+        "reviewed": False,
+    }
+    assert (
+        api.post(
+            "/api/v1/speech-review",
+            json=review_input,
+        ).status_code
+        == 403
+    )
+    assert (
+        api.post(
+            "/api/v1/speech-review",
+            headers=headers,
+            json={**review_input, "acknowledged": False},
+        ).status_code
+        == 422
+    )
+    assert (
+        api.post(
+            "/api/v1/speech-review",
+            headers=headers,
+            json={**review_input, "expected_digest": "0" * 64},
+        ).status_code
+        == 409
+    )
+    project = api.post(
+        "/api/v1/projects",
+        headers=headers,
+        json={"title": "Voice test", "topic": "Local speech"},
+    ).json()
+    dialogue = Dialogue(
+        title="Voice test",
+        outline=["Start"],
+        turns=[
+            Turn(position=0, speaker="HOST", text="Hello there."),
+            Turn(position=1, speaker="GUEST", text="Welcome here."),
+        ],
+    )
+    revision = api.post(
+        f"/api/v1/projects/{project['id']}/revisions",
+        headers=headers,
+        json={"dialogue": dialogue.model_dump()},
+    ).json()
+    api.post(
+        f"/api/v1/projects/{project['id']}/revisions/{revision['id']}/approve",
+        headers=headers,
+        json={"expected_hash": revision["script_hash"]},
+    )
+    render_path = f"/api/v1/projects/{project['id']}/render-jobs"
+    render_input = {
+        "revision_id": revision["id"],
+        "host_voice_id": "expr-voice-2-m",
+        "guest_voice_id": "expr-voice-2-f",
+        "idempotency_key": "personal-review-test",
+    }
+    assert (
+        api.post(render_path, headers=headers, json=render_input).json()["error"][
+            "code"
+        ]
+        == "LICENSE_REVIEW_REQUIRED"
+    )
+    response = api.post(
+        "/api/v1/speech-review",
+        headers=headers,
+        json=review_input,
+    )
+    assert response.status_code == 200
+    assert response.json()["reviewed"] is True
+    assert api.get("/api/v1/speech-review").json()["reviewed"] is True
+    assert (
+        api.post(render_path, headers=headers, json=render_input).json()["error"][
+            "code"
+        ]
+        == "SPEECH_UNAVAILABLE"
+    )
+    checkpoint.write_bytes(b"changed-local-weight")
+    assert api.get("/api/v1/speech-review").json()["reviewed"] is False
 
 
 def test_projects_revisions_approval_and_security(tmp_path):

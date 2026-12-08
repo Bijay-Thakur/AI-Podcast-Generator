@@ -8,6 +8,7 @@ All state-changing requests require `X-VoxGen-Local: 1` and are limited to 2 MB.
 |---|---|---|
 | GET | `/api/v1/health/live` | API liveness |
 | GET | `/api/v1/health/ready` | Local Ollama, speech, FFmpeg, disk and review readiness |
+| GET/POST | `/api/v1/speech-review` | Read the exact installed KittenTTS checkpoint digest; record an explicit personal-use review for that digest |
 | GET | `/api/v1/models` | Allowlisted model availability |
 | GET | `/api/v1/voices?model_id=kittentts` | Installed VoiceStudio voice IDs |
 | POST/GET | `/api/v1/projects` | Create and list local projects |
@@ -22,6 +23,6 @@ All state-changing requests require `X-VoxGen-Local: 1` and are limited to 2 MB.
 | POST | `/api/v1/jobs/{id}/cancel` or `/retry` | Cooperative cancellation or new attempt |
 | GET | `/api/v1/projects/{id}/artifacts/{artifact_id}` | Download verified WAV, MP3, manifest, transcript |
 
-Long operations return HTTP 202 and a job ID. The worker is a separate process. Poll status every 1–2 seconds. A render job pins an approved script hash, engine, voice IDs, pause and checkpoint SHA256. Artifact endpoints return complete binary files; no audio is encoded in JSON. WAV timeline sample indices use the canonical 24 kHz PCM master. MP3 seek can differ slightly because of encoder padding.
+Long operations return HTTP 202 and a job ID. The worker is a separate process. Poll status every 1–2 seconds. A render job pins an approved script hash, engine, voice IDs, pause and checkpoint SHA256. The review POST requires `acknowledged: true`, `intended_use: "personal"`, and the current digest from the review GET; a changed checkpoint invalidates the record. This acknowledgement does not confer model or voice rights. Artifact endpoints return complete binary files; no audio is encoded in JSON. Audio files use inline disposition and support HTTP Range for playback; export links request downloads. WAV timeline sample indices use the canonical 24 kHz PCM master. MP3 seek can differ slightly because of encoder padding.
 
 No general URL fetcher or arbitrary file path endpoint exists. Do not bind this API beyond loopback without authentication, TLS and an additional security review.
