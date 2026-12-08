@@ -8,9 +8,16 @@
 - Started Vite, FastAPI and a local worker using ignored `local-data/demo`. The readiness endpoint reported Ollama/model and VoiceStudio available, while FFmpeg and the speech review/checkpoint gates remained false. The live `/api/v1/voices?model_id=kittentts` returned exactly eight preset voices. A project created through the API queued an outline job that completed and stored a 30-turn draft revision with the full Qwen model digest. The browser UI itself was not automated.
 - `backend/tests`: 15 passed, one Starlette deprecation warning. Ruff passed on `backend/`. No real FFmpeg export or full VoxGen render was run. The exact KittenTTS checkpoint file digest, explicit model/voice rights review, audio listening QA and all other open release gates remain outstanding. The current smoke clips are local setup evidence, not commercial-release clearance.
 
+### Portable audio tooling follow-up — 2026-12-08
+
+- Downloaded the FFmpeg 9.1 Windows essentials ZIP linked from ffmpeg.org, verified SHA-256 `b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd` against the publisher's checksum file, checked ZIP entry paths, and extracted it only under ignored `local-data/tools/`. Both `ffmpeg` and `ffprobe` report version 9.1. Encoded the real 4.60-second KittenTTS male test clip to MP3 and probed a 4.619167-second output. This checks the local encoder path; a complete VoxGen render remains untested.
+- `scripts/dev.ps1` and `scripts/doctor.ps1` discover this portable development copy. Vite ignores the local model/tool data directory after a large ZIP download caused a watcher `EBUSY` failure. Worker startup retries its existing lease for up to 35 seconds to allow an immediate local restart.
+- Located VoiceStudio's cached Hugging Face revision `c02725660cea441db4c383af69f1f26f5cd00947`: ONNX SHA-256 `0f5bbae4fc4800c98dbc544a87ecfa79510de2fb8222db30d12e5bfe9177df91`; `voices.npz` SHA-256 `40ad2638952b77b7b2f30127e2608e169fc69dd256b53bd8aaa3409a33193c42`. Current readiness has Ollama, its model, VoiceStudio, and FFmpeg available. It remains `degraded` because the user has not reviewed the KittenTTS terms or set the review and checkpoint environment values. No review flag was set, and no full render was attempted.
+- Follow-up checks: 15 backend tests passed (one upstream deprecation warning), Ruff passed, frontend build passed, ESLint passed, and doctor found both model services plus portable FFmpeg/ffprobe. Vite served HTML over loopback with `curl.exe`; the Vite proxy returned readiness JSON. PowerShell `Invoke-WebRequest` returned 404 on the UI route in this shell even while `curl.exe` returned 200, so browser UI behavior remains unverified.
+
 **Decision: NOT READY for release.** This report distinguishes executable code and mock checks from real-model acceptance. It applies to local feature branch `feature/voxgen-local-first` based on `739afa9e05e984da1b00f86f826bbb770eac8d0f`. Public deployment and remote services were not changed.
 
-## Environment and command evidence
+## Original environment and command evidence (2026-12-02)
 
 Windows workstation: Python 3.14.7 (3.12 unavailable), Node 24.19.0, npm 11.17.0, RTX 5070 Laptop GPU, 8151 MiB VRAM, NVIDIA driver 591.91. Ollama, VoiceStudio, FFmpeg and ffprobe are absent. No real model digest, VoiceStudio version, TTS checkpoint hash, GPU utilization under inference, or benchmark speed was measured. `scripts/doctor.ps1` reports both model services missing. The optional `experiments/local_podcast.py` did not run.
 
@@ -71,7 +78,7 @@ The critical runtime `proxy-addr` advisory sits in an old Express dependency cha
 ## Next required actions
 
 1. Resolve the root license and asset rights; review exact VoiceStudio and model terms. Set the local review flag only after human review and record the actual checkpoint SHA256.
-2. Install Python 3.12, Ollama Qwen3.5 4B, pinned VoiceStudio/KittenTTS and FFmpeg/ffprobe from official sources; run doctor and real local model tests. No setup script accepts terms or downloads models.
+2. Validate with Python 3.12 on a fresh Windows setup. Ollama Qwen3.5 4B, VoiceStudio/KittenTTS and FFmpeg/ffprobe are installed and locally exercised on this workstation; no setup script accepts terms or downloads models.
 3. Run the 20-topic evaluation, two-voice 5-minute render, egress-denied offline smoke, audio probe/listening and benchmark measurements.
 4. Run actual worker kill/cancel/disk-full/restart tests and browser E2E/accessibility on a fresh Windows installation.
 5. Resolve npm advisories with a production-preserving dependency change and rerun audits/CI. Do not merge, deploy or label production-ready until all twelve gates pass.

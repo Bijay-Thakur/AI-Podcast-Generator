@@ -2,6 +2,14 @@ param([switch]$Smoke)
 $ErrorActionPreference = 'Continue'
 function Tool($name) {
   $found = Get-Command $name -ErrorAction SilentlyContinue
+  if (-not $found -and $name -in @('ffmpeg', 'ffprobe')) {
+    $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+    $portable = Join-Path $root "local-data\tools\ffmpeg\ffmpeg-9.1-essentials_build\bin\$name.exe"
+    if (Test-Path -LiteralPath $portable) {
+      Write-Output "OK $name $portable (portable development copy)"
+      return
+    }
+  }
   if (-not $found -and $name -eq 'ollama') {
     $defaultOllama = Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama.exe'
     if (Test-Path -LiteralPath $defaultOllama) {

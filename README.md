@@ -4,7 +4,7 @@ VoxGen Local is an in-progress, single-user podcast studio for a Windows worksta
 
 ## What is implemented
 
-The local path has a React studio, a FastAPI `/api/v1` service, SQLite projects and immutable script revisions, a separate durable worker, an Ollama adapter, a VoiceStudio adapter, PCM audio assembly, and WAV/MP3/transcript/manifest export. Ollama 0.40.21 with Qwen3.5 4B and VoiceStudio 0.5.10 with KittenTTS have produced a real dialogue and two short voice clips on this workstation. FFmpeg, Python 3.12, full podcast rendering, offline operation, fresh Windows setup, and accessibility acceptance remain unverified. See [verification report](docs/verification-report.md).
+The local path has a React studio, a FastAPI `/api/v1` service, SQLite projects and immutable script revisions, a separate durable worker, an Ollama adapter, a VoiceStudio adapter, PCM audio assembly, and WAV/MP3/transcript/manifest export. Ollama 0.40.21 with Qwen3.5 4B and VoiceStudio 0.5.10 with KittenTTS have produced a real dialogue and two short voice clips on this workstation. A portable FFmpeg 9.1 build encoded and probed a test MP3. Python 3.12, full podcast rendering, offline operation, fresh Windows setup, and accessibility acceptance remain unverified. See [verification report](docs/verification-report.md).
 
 ## Windows development setup
 
@@ -20,15 +20,17 @@ ollama pull qwen3.5:4b
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\doctor.ps1
 ```
 
-Install a pinned VoiceStudio Windows release separately, review its AGPL license and the exact KittenTTS Mini 0.8 checkpoint terms, install that engine, and check its available voice IDs through `http://127.0.0.1:3900/v1/audio/voices` under the `engines` entry for `kittentts`. On this workstation, VoiceStudio 0.5.10 was installed from the project's linked official mirror; the original upstream GitHub URL was unavailable on 2026-12-08. Record the exact checkpoint SHA256. Only after personally reviewing the terms, set `VOXGEN_KITTEN_TERMS_REVIEWED=1` and `VOXGEN_KITTEN_CHECKPOINT_SHA256=<64 hex digits>` in the local shell. VoxGen does not set either value for you.
+Install a pinned VoiceStudio Windows release separately, review its AGPL license and the exact KittenTTS Mini 0.8 checkpoint terms, install that engine, and check its available voice IDs through `http://127.0.0.1:3900/v1/audio/voices` under the `engines` entry for `kittentts`. On this workstation, VoiceStudio 0.5.10 was installed from the project's linked official mirror; the original upstream GitHub URL was unavailable on 2026-12-08. The downloaded `kitten_tts_mini_v0_8.onnx` checkpoint at Hugging Face revision `c02725660cea441db4c383af69f1f26f5cd00947` has SHA-256 `0f5bbae4fc4800c98dbc544a87ecfa79510de2fb8222db30d12e5bfe9177df91` (`voices.npz`: `40ad2638952b77b7b2f30127e2608e169fc69dd256b53bd8aaa3409a33193c42`). Verify the digest on your installation. Only after personally reviewing the terms, set `VOXGEN_KITTEN_TERMS_REVIEWED=1` and `VOXGEN_KITTEN_CHECKPOINT_SHA256=<64 hex digits>` in the local shell. VoxGen does not set either value for you.
 
 ```powershell
 $env:VOXGEN_KITTEN_TERMS_REVIEWED = '1' # only after your review
-$env:VOXGEN_KITTEN_CHECKPOINT_SHA256 = '<actual 64-hex checkpoint digest>'
+$env:VOXGEN_KITTEN_CHECKPOINT_SHA256 = '0f5bbae4fc4800c98dbc544a87ecfa79510de2fb8222db30d12e5bfe9177df91' # only if your file matches
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1
 ```
 
 Open `http://127.0.0.1:5173`. The API and worker bind only to loopback. The browser talks to FastAPI through the Vite proxy. If a service is missing, the UI shows a readiness warning. To use a different local data directory, run `scripts\dev.ps1 -DataDir 'D:\your-private-voxgen-data'`. Otherwise data lives under `%LOCALAPPDATA%\VoxGen`. Do not place the data directory in Git.
+
+On this workstation, the development script also discovers the portable FFmpeg 9.1 essentials build under ignored `local-data\tools\ffmpeg\ffmpeg-9.1-essentials_build\bin`. The portable ZIP SHA-256 is `b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd`. This copy is for local development and is not included in Git or a VoxGen distribution.
 
 The local service never requests paid provider keys. The preserved `api/*.ts` serverless handlers still exist for the existing production deployment, but the local UI does not import or call them. Do not use `npm run dev:vercel` for the local workflow.
 

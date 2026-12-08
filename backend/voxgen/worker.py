@@ -435,8 +435,11 @@ class Worker:
         self.progress(job["id"], "review_required", 95)
 
     def loop(self) -> None:
-        if not self.acquire():
-            raise SystemExit("Another VoxGen worker holds the local lease")
+        deadline = time.monotonic() + 35
+        while not self.acquire():
+            if time.monotonic() >= deadline:
+                raise SystemExit("Another VoxGen worker holds the local lease")
+            time.sleep(2)
         try:
             while True:
                 if not self.run_once():

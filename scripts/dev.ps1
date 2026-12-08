@@ -4,6 +4,10 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $python = Join-Path $root '.venv\Scripts\python.exe'
 if (-not (Test-Path $python)) { throw 'Create .venv and install backend/requirements.lock plus the backend package first. See README.' }
 if (-not (Test-Path (Join-Path $root 'node_modules'))) { throw 'Run npm.cmd ci first.' }
+$portableFfmpeg = Join-Path $root 'local-data\tools\ffmpeg\ffmpeg-9.1-essentials_build\bin'
+if ((Test-Path (Join-Path $portableFfmpeg 'ffmpeg.exe')) -and (Test-Path (Join-Path $portableFfmpeg 'ffprobe.exe'))) {
+  $env:PATH = "$portableFfmpeg;$env:PATH"
+}
 if ($DataDir) { $env:VOXGEN_DATA_DIR = [IO.Path]::GetFullPath($DataDir) }
 $logs = Join-Path $root 'local-data\dev-logs'
 New-Item -ItemType Directory -Force $logs | Out-Null

@@ -12,6 +12,9 @@ export default defineConfig({
   },
   server: {
     host: "127.0.0.1",
+    watch: {
+      ignored: ["**/local-data/**", "**/VoiceStudio/**", "**/.venv/**"],
+    },
     proxy: {
       "/api": {
         target: "http://127.0.0.1:8000",
