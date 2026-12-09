@@ -1,5 +1,7 @@
 # Public showcase and local runtime
 
+Production showcase: https://voxgen-local-showcase.vercel.app/
+
 The `showcase/` directory is a static, read-only website for Vercel. It presents the product and points to the documented Windows setup. It does not load the VoxGen API, request browser access to loopback services, or imply that model inference runs on Vercel. Its assets are local copies of the repository's generated clay illustration and microphone mark. It has no JavaScript or provider keys.
 
 The repository's root `index.html`, `main.tsx`, `App.tsx`, `tailwind.config.js`, and `vercel.json` retain the original public application entry and deployment routing. The local-first studio has a separate `local.html` / `local-main.tsx` entry. Run `scripts/dev.ps1`, then open `http://127.0.0.1:5173/local.html`. `npm.cmd run build` checks the preserved public entry; `npm.cmd run build:local` builds the local entry into ignored `dist-local/`.

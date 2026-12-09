@@ -5,6 +5,8 @@
   <p>Plan an episode, write a two-speaker script, create voices, listen, and export.</p>
 </div>
 
+**Public showcase:** [voxgen-local-showcase.vercel.app](https://voxgen-local-showcase.vercel.app/) — a setup guide for the locally running studio.
+
 > **Development status:** VoxGen Local is a working local development candidate, not a certified release. The public Vercel showcase explains how to run it; script and audio generation stay on your computer. See [verification and remaining acceptance work](docs/editorial-clay-verification.md).
 
 ## The studio
