@@ -7,10 +7,11 @@ All state-changing requests require `X-VoxGen-Local: 1` and are limited to 2 MB.
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/v1/health/live` | API liveness |
-| GET | `/api/v1/health/ready` | Local Ollama, speech, FFmpeg, disk and review readiness |
+| GET | `/api/v1/health/ready` | Local Ollama, speech, FFmpeg, worker heartbeat, disk and review readiness |
 | GET/POST | `/api/v1/speech-review` | Read the exact installed KittenTTS checkpoint digest; record an explicit personal-use review for that digest |
-| GET | `/api/v1/models` | Allowlisted model availability |
+| GET | `/api/v1/models` | Allowlisted model availability, installed Ollama digest/size/quantization, speech checkpoint digest |
 | GET | `/api/v1/voices?model_id=kittentts` | Installed VoiceStudio voice IDs |
+| POST | `/api/v1/voice-preview` | Return a bounded local WAV sample for an offered voice after exact-checkpoint personal-use review |
 | POST/GET | `/api/v1/projects` | Create and list local projects |
 | GET/PATCH/DELETE | `/api/v1/projects/{id}` | Read/update/soft-delete (`confirm=true`) |
 | GET/POST | `/api/v1/projects/{id}/revisions` | Revision history and immutable save |

@@ -13,7 +13,12 @@ export default defineConfig({
   server: {
     host: "127.0.0.1",
     watch: {
-      ignored: ["**/local-data/**", "**/VoiceStudio/**", "**/.venv/**"],
+      ignored: [
+        "**/dist/**",
+        "**/local-data/**",
+        "**/VoiceStudio/**",
+        "**/.venv/**",
+      ],
     },
     proxy: {
       "/api": {

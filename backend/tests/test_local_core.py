@@ -103,6 +103,16 @@ def test_speech_review_is_explicit_and_bound_to_installed_checkpoint(
         ]
         == "LICENSE_REVIEW_REQUIRED"
     )
+    preview_input = {
+        "voice_id": "expr-voice-2-m",
+        "text": "Hello from the local studio.",
+    }
+    assert (
+        api.post("/api/v1/voice-preview", headers=headers, json=preview_input).json()[
+            "error"
+        ]["code"]
+        == "LICENSE_REVIEW_REQUIRED"
+    )
     response = api.post(
         "/api/v1/speech-review",
         headers=headers,
@@ -111,6 +121,12 @@ def test_speech_review_is_explicit_and_bound_to_installed_checkpoint(
     assert response.status_code == 200
     assert response.json()["reviewed"] is True
     assert api.get("/api/v1/speech-review").json()["reviewed"] is True
+    assert (
+        api.post("/api/v1/voice-preview", headers=headers, json=preview_input).json()[
+            "error"
+        ]["code"]
+        == "SPEECH_UNAVAILABLE"
+    )
     assert (
         api.post(render_path, headers=headers, json=render_input).json()["error"][
             "code"

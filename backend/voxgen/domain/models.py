@@ -109,6 +109,11 @@ class SpeechReviewInput(StrictModel):
     expected_digest: str = Field(pattern=r"^[a-fA-F0-9]{64}$")
 
 
+class VoicePreviewInput(StrictModel):
+    voice_id: str = Field(min_length=1, max_length=100)
+    text: str = Field(min_length=3, max_length=160)
+
+
 class OutlineInput(StrictModel):
     idempotency_key: str = Field(min_length=8, max_length=100)
 

@@ -36,9 +36,11 @@ export interface Artifact {
   sha256: string;
   content_type: string;
   frames: number | null;
+  size_bytes?: number | null;
 }
 export interface Job {
   id: string;
+  created_at: string;
   project_id: string;
   revision_id: string | null;
   kind: "outline" | "refine" | "render";
@@ -48,6 +50,12 @@ export interface Job {
   failure_code: string | null;
   config: Record<string, unknown>;
   artifacts?: Artifact[];
+  events?: {
+    id: number;
+    event_type: string;
+    message_code: string;
+    created_at: string;
+  }[];
 }
 export interface Ready {
   status: "ready" | "degraded";
@@ -56,6 +64,7 @@ export interface Ready {
   ffmpeg: boolean;
   disk_free_bytes: number;
   model_ready: boolean;
+  worker: boolean;
   speech_terms_reviewed: boolean;
   speech_checkpoint_recorded: boolean;
 }
@@ -69,6 +78,16 @@ export interface SpeechReview {
   model: string;
   checkpoint_sha256: string | null;
   reviewed: boolean;
+}
+export interface ModelRecord {
+  provider: "ollama" | "voicestudio";
+  id: string;
+  available: boolean;
+  usage_allowed: boolean;
+  capabilities: string[];
+  digest: string | null;
+  size_bytes: number | null;
+  quantization: string | null;
 }
 
 export class LocalApiError extends Error {
@@ -104,6 +123,29 @@ async function request<T>(
   return payload as T;
 }
 
+async function requestAudio(path: string, body: unknown): Promise<Blob> {
+  const response = await fetch(`/api/v1${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-VoxGen-Local": "1" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const payload = await response.json();
+    throw new LocalApiError(
+      payload.error?.code ?? "HTTP_ERROR",
+      payload.error?.message ?? `HTTP ${response.status}`,
+      response.status,
+    );
+  }
+  if (!response.headers.get("content-type")?.startsWith("audio/wav"))
+    throw new LocalApiError(
+      "INVALID_AUDIO",
+      "Voice preview did not return WAV audio",
+      502,
+    );
+  return response.blob();
+}
+
 export const localApi = {
   ready: () => request<Ready>("/health/ready"),
   speechReview: () => request<SpeechReview>("/speech-review"),
@@ -113,15 +155,9 @@ export const localApi = {
       intended_use: "personal",
       expected_digest: digest,
     }),
-  models: () =>
-    request<
-      {
-        provider: string;
-        id: string;
-        available: boolean;
-        usage_allowed: boolean;
-      }[]
-    >("/models"),
+  models: () => request<ModelRecord[]>("/models"),
+  previewVoice: (voiceId: string, text: string) =>
+    requestAudio("/voice-preview", { voice_id: voiceId, text }),
   voices: () => request<Voice[]>("/voices?model_id=kittentts"),
   projects: () => request<Project[]>("/projects"),
   project: (id: string) => request<Project>(`/projects/${id}`),

@@ -140,6 +140,42 @@
         }
       }
     },
+    "/api/v1/voice-preview": {
+      "post": {
+        "summary": "Voice Preview",
+        "operationId": "voice_preview_api_v1_voice_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoicePreviewInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects": {
       "post": {
         "summary": "Create Project",
@@ -1244,6 +1280,29 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VoicePreviewInput": {
+        "properties": {
+          "voice_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Voice Id"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "voice_id",
+          "text"
+        ],
+        "title": "VoicePreviewInput"
       }
     }
   }

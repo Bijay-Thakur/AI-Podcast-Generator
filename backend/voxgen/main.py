@@ -4,13 +4,14 @@ import os
 import shutil
 import uuid
 from contextvars import ContextVar
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
 
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from voxgen.config import Config
 from voxgen.domain.models import (
@@ -21,6 +22,7 @@ from voxgen.domain.models import (
     RenderInput,
     RevisionInput,
     SpeechReviewInput,
+    VoicePreviewInput,
     canonical_hash,
 )
 from voxgen.infrastructure.audio import sha256
@@ -31,6 +33,7 @@ from voxgen.infrastructure.db import (
     decode_revision,
     now,
 )
+from voxgen.infrastructure.speech import SpeechError, VoiceStudioProvider
 
 request_id_context: ContextVar[str] = ContextVar("request_id", default="")
 KITTEN_REVISION = "c02725660cea441db4c383af69f1f26f5cd00947"
@@ -254,6 +257,19 @@ def create_app(config: Config | None = None) -> FastAPI:
         disk = shutil.disk_usage(cfg.data_dir)
         digest = checkpoint_digest()
         reviewed = bool(reviewed_digest(digest))
+        lease = db.row("SELECT owner,heartbeat_at FROM worker_lock WHERE singleton=1")
+        try:
+            worker_ready = bool(
+                lease
+                and lease["owner"]
+                and lease["heartbeat_at"]
+                and (
+                    datetime.now(UTC) - datetime.fromisoformat(lease["heartbeat_at"])
+                ).total_seconds()
+                < 30
+            )
+        except (ValueError, TypeError):
+            worker_ready = False
         result = {
             "status": "ready"
             if model_ready
@@ -261,12 +277,14 @@ def create_app(config: Config | None = None) -> FastAPI:
             and shutil.which("ffmpeg")
             and shutil.which("ffprobe")
             and disk.free >= 1_000_000_000
+            and worker_ready
             else "degraded",
             "ollama": ollama is not None,
             "speech": speech_installed(speech),
             "ffmpeg": bool(shutil.which("ffmpeg") and shutil.which("ffprobe")),
             "disk_free_bytes": disk.free,
             "model_ready": model_ready,
+            "worker": worker_ready,
             "speech_terms_reviewed": reviewed,
             "speech_checkpoint_recorded": digest is not None,
         }
@@ -280,25 +298,37 @@ def create_app(config: Config | None = None) -> FastAPI:
     @app.get("/api/v1/models")
     async def models():
         tags = await local_get(cfg.ollama_url + "/api/tags")
+        llm = next(
+            (
+                m
+                for m in (tags or {}).get("models", [])
+                if m.get("name") == cfg.llm_model
+            ),
+            None,
+        )
+        speech = await local_get(cfg.speech_url + "/v1/models")
         return [
             {
                 "provider": "ollama",
                 "id": cfg.llm_model,
-                "available": any(
-                    m.get("name") == cfg.llm_model
-                    for m in (tags or {}).get("models", [])
-                ),
+                "available": llm is not None,
                 "usage_allowed": True,
                 "capabilities": ["dialogue"],
+                "digest": llm.get("digest") if llm else None,
+                "size_bytes": llm.get("size") if llm else None,
+                "quantization": (llm.get("details") or {}).get("quantization_level")
+                if llm
+                else None,
             },
             {
                 "provider": "voicestudio",
                 "id": cfg.speech_model,
-                "available": speech_installed(
-                    await local_get(cfg.speech_url + "/v1/models")
-                ),
+                "available": speech_installed(speech),
                 "usage_allowed": bool(reviewed_digest(checkpoint_digest())),
                 "capabilities": ["speech", "en"],
+                "digest": checkpoint_digest(),
+                "size_bytes": None,
+                "quantization": None,
             },
         ]
 
@@ -331,6 +361,37 @@ def create_app(config: Config | None = None) -> FastAPI:
             for v in values
             if isinstance(v, dict) and v.get("id", v.get("voice_id"))
         ]
+
+    @app.post("/api/v1/voice-preview")
+    async def voice_preview(payload: VoicePreviewInput):
+        digest = checkpoint_digest()
+        if not reviewed_digest(digest):
+            return api_error(
+                403,
+                "LICENSE_REVIEW_REQUIRED",
+                "Review the installed KittenTTS checkpoint for personal use before previewing voices",
+            )
+        available = await voices(cfg.speech_model)
+        if isinstance(available, JSONResponse):
+            return available
+        if payload.voice_id not in {voice["id"] for voice in available}:
+            return api_error(
+                422, "VOICE_UNAVAILABLE", "Select a voice offered by local VoiceStudio"
+            )
+        try:
+            wav = await VoiceStudioProvider(cfg).synthesize(
+                payload.text, payload.voice_id
+            )
+        except SpeechError:
+            return api_error(
+                503,
+                "SPEECH_UNAVAILABLE",
+                "Local VoiceStudio could not generate the preview",
+                retryable=True,
+            )
+        return Response(
+            wav, media_type="audio/wav", headers={"Cache-Control": "no-store"}
+        )
 
     @app.post("/api/v1/projects", status_code=201)
     async def create_project(payload: ProjectInput):
@@ -705,13 +766,22 @@ def create_app(config: Config | None = None) -> FastAPI:
             "SELECT id,event_type,message_code,created_at FROM events WHERE job_id=? ORDER BY id",
             (job_id,),
         )
-        value["artifacts"] = [
-            {k: a[k] for k in ("id", "kind", "sha256", "content_type", "frames")}
-            for a in db.rows(
-                "SELECT * FROM artifacts WHERE job_id=? AND status='complete'",
-                (job_id,),
+        value["artifacts"] = []
+        for artifact in db.rows(
+            "SELECT * FROM artifacts WHERE job_id=? AND status='complete'",
+            (job_id,),
+        ):
+            record = {
+                key: artifact[key]
+                for key in ("id", "kind", "sha256", "content_type", "frames")
+            }
+            artifact_path = Path(artifact["path"])
+            record["size_bytes"] = (
+                artifact_path.stat().st_size
+                if artifact_path.is_file() and not artifact_path.is_symlink()
+                else None
             )
-        ]
+            value["artifacts"].append(record)
         return value
 
     @app.get("/api/v1/projects/{project_id}/jobs")
