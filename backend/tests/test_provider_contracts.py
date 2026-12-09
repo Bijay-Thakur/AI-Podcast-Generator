@@ -36,7 +36,14 @@ def test_ollama_structured_repair_and_loopback(tmp_path, monkeypatch):
         content = (
             "{bad json"
             if len(calls) == 1
-            else json.dumps({"sections": ["Why local podcasting matters", "Getting started with a local workflow"]})
+            else json.dumps(
+                {
+                    "sections": [
+                        "Why local podcasting matters",
+                        "Getting started with a local workflow",
+                    ]
+                }
+            )
         )
         return httpx.Response(
             200, json={"message": {"content": content}, "model": "qwen3.5:4b"}
@@ -48,7 +55,10 @@ def test_ollama_structured_repair_and_loopback(tmp_path, monkeypatch):
             ProjectInput(title="A", topic="Local podcasting")
         )
     )
-    assert result == ["Why local podcasting matters", "Getting started with a local workflow"]
+    assert result == [
+        "Why local podcasting matters",
+        "Getting started with a local workflow",
+    ]
     assert len(calls) == 2
 
 
@@ -82,7 +92,19 @@ def test_voice_discovery_and_wav_contract(tmp_path, monkeypatch):
         assert request.url.host == "127.0.0.1"
         assert request.url.port == 3900
         if request.url.path == "/v1/audio/voices":
-            return httpx.Response(200, json={"voices": [{"id": "alloy", "type": "openai_alias"}], "engines": [{"id": "kittentts", "available": True, "preset_voices": ["host"]}]})
+            return httpx.Response(
+                200,
+                json={
+                    "voices": [{"id": "alloy", "type": "openai_alias"}],
+                    "engines": [
+                        {
+                            "id": "kittentts",
+                            "available": True,
+                            "preset_voices": ["host"],
+                        }
+                    ],
+                },
+            )
         assert json.loads(request.content)["response_format"] == "wav"
         return httpx.Response(
             200, content=buffer.getvalue(), headers={"content-type": "audio/wav"}

@@ -18,8 +18,10 @@ class Outline(BaseModel):
     def reject_placeholders(cls, sections: list[str]) -> list[str]:
         for section in sections:
             label = section.strip().casefold().replace("_", " ")
-            if len(label) < 15 or label in {"introduction", "conclusion"} or (
-                label.startswith("section ") and label[8:].isdigit()
+            if (
+                len(label) < 15
+                or label in {"introduction", "conclusion"}
+                or (label.startswith("section ") and label[8:].isdigit())
             ):
                 raise ValueError("Outline sections must describe the topic")
         return sections
