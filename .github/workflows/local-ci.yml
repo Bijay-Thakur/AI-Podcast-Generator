@@ -2,7 +2,7 @@ name: Local-first checks
 on:
   pull_request:
   push:
-    branches: [feature/voxgen-local-first]
+    branches: [main, feature/voxgen-local-first, release/voxgen-showcase-main]
 jobs:
   mock-checks:
     runs-on: windows-latest
@@ -24,5 +24,7 @@ jobs:
       - run: npm.cmd run api:types
       - run: npm.cmd run lint
       - run: npm.cmd run test:ui
+      - run: npm.cmd run test:showcase
       - run: npm.cmd run build
+      - run: npm.cmd run build:local
       - run: npm.cmd audit --audit-level=critical

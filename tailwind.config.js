@@ -2,10 +2,11 @@
 export default {
   darkMode: ["class"],
   content: [
-    './index.html',
-    './App.tsx',
-    './main.tsx',
+    './pages/**/*.{ts,tsx}',
     './components/**/*.{ts,tsx}',
+    './app/**/*.{ts,tsx}',
+    './src/**/*.{ts,tsx}',
+    './**/*.{ts,tsx}',
   ],
   prefix: "",
   theme: {

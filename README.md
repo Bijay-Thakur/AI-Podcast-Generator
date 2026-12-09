@@ -5,7 +5,7 @@
   <p>Plan an episode, write a two-speaker script, create voices, listen, and export.</p>
 </div>
 
-> **Development status:** This feature branch is a working local development candidate, not a certified release. The existing production application on `main` remains untouched. See [verification and remaining acceptance work](docs/editorial-clay-verification.md).
+> **Development status:** VoxGen Local is a working local development candidate, not a certified release. The public Vercel showcase explains how to run it; script and audio generation stay on your computer. See [verification and remaining acceptance work](docs/editorial-clay-verification.md).
 
 ## The studio
 
@@ -47,7 +47,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\doctor.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1
 ```
 
-Open **http://127.0.0.1:5173**. The development script starts the API, worker, and Vite; it does not install models or start Ollama or VoiceStudio. If something is unavailable, open **Settings & readiness** for the current status.
+Open **http://127.0.0.1:5173/local.html**. The development script starts the API, worker, and Vite; it does not install models or start Ollama or VoiceStudio. If something is unavailable, open **Settings & readiness** for the current status. The root `/` entry remains the original public application for compatibility with its existing deployment.
 
 ### Speech model and terms
 
@@ -71,6 +71,7 @@ Run these checks from the repository root:
 
 ```powershell
 npm.cmd run build
+npm.cmd run build:local
 npm.cmd run lint
 npm.cmd run test:ui
 .\.venv\Scripts\python.exe -m pytest backend\tests -q --basetemp local-data\pytest
@@ -79,6 +80,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke.ps1
 ```
 
 `smoke.ps1` requires the full local stack to be running and returns a failure if readiness is degraded. The [verification report](docs/verification-report.md) records an earlier real 30-turn, 5:59 WAV/MP3 render on this workstation. The [editorial UI verification](docs/editorial-clay-verification.md) lists the executed checks, screenshots, and work still needed before release. Those reports do not certify a fresh installation, complete browser journey, accessibility, offline behavior, or listening quality.
+
+`npm.cmd run build` checks the preserved public application. `npm.cmd run build:local` builds the local studio into ignored `dist-local/`. The separate Vercel showcase is a static site in `showcase/`; it does not call the local API or present generation controls. See [public showcase architecture](docs/public-showcase.md).
 
 ## Backup and recovery
 
@@ -101,3 +104,4 @@ VoxGen Local is a single-user, single-machine development product. It does not p
 - [Editorial design audit](docs/editorial-clay-audit.md)
 - [Editorial verification and screenshots](docs/editorial-clay-verification.md)
 - [Microphone logo provenance](docs/brand-asset.md)
+- [Public showcase architecture](docs/public-showcase.md)

@@ -70,7 +70,7 @@ The browser's full create → edit → approve → render → seek → export pa
 
 ## Startup and rollback
 
-From the repository root, run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev.ps1` after the documented local dependencies are installed. Open `http://127.0.0.1:5173`. Use `-DataDir` to select a separate test data directory. The UI communicates only with the loopback VoxGen API; Ollama and VoiceStudio remain separate loopback services.
+From the repository root, run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev.ps1` after the documented local dependencies are installed. Open `http://127.0.0.1:5173/local.html`. Use `-DataDir` to select a separate test data directory. The UI communicates only with the loopback VoxGen API; Ollama and VoiceStudio remain separate loopback services.
 
 To roll back the interface, stop the local development stack and switch back to `feature/voxgen-local-first` at `7c405a1`; the redesign is isolated on `feature/editorial-clay-studio`. Existing SQLite data and generated audio were not migrated or deleted.
 

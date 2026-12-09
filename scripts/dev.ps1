@@ -15,7 +15,7 @@ $api = $null; $worker = $null
 try {
   $api = Start-Process -FilePath $python -ArgumentList '-m','uvicorn','voxgen.main:app','--host','127.0.0.1','--port','8000' -WorkingDirectory $root -WindowStyle Hidden -RedirectStandardOutput (Join-Path $logs 'api.out.log') -RedirectStandardError (Join-Path $logs 'api.err.log') -PassThru
   $worker = Start-Process -FilePath $python -ArgumentList '-m','voxgen.worker' -WorkingDirectory $root -WindowStyle Hidden -RedirectStandardOutput (Join-Path $logs 'worker.out.log') -RedirectStandardError (Join-Path $logs 'worker.err.log') -PassThru
-  Write-Output "Local API PID $($api.Id); worker PID $($worker.Id). Open http://127.0.0.1:5173. Press Ctrl+C to stop."
+  Write-Output "Local API PID $($api.Id); worker PID $($worker.Id). Open http://127.0.0.1:5173/local.html. Press Ctrl+C to stop."
   & npm.cmd run dev -- --host 127.0.0.1
 } finally {
   if ($worker -and -not $worker.HasExited) { Stop-Process -Id $worker.Id -ErrorAction SilentlyContinue }
