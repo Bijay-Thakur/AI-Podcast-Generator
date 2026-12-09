@@ -123,16 +123,17 @@ p {
   color: #351e17;
 }
 .brand-mark {
-  width: 39px;
+  width: 44px;
   height: 44px;
   display: grid;
   place-items: center;
-  color: #fff;
-  background: linear-gradient(145deg, #d17d57, #a34e36);
-  border-radius: 13px;
-  box-shadow:
-    0 5px 9px #b56849a1,
-    inset 2px 2px 2px #ffffff75;
+  flex: none;
+}
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 4px #89503b55);
 }
 .brand strong {
   font-size: 1.65rem;
@@ -223,65 +224,12 @@ p {
   display: flex;
   flex-direction: column;
 }
-.studio-topbar {
-  height: 78px;
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 40px;
-  background: #fffcf9ee;
-  position: sticky;
-  top: 0;
-  z-index: 8;
-  backdrop-filter: blur(12px);
-}
-.topbar-context {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
 .eyebrow {
   font-size: 0.69rem;
   font-weight: 800;
   letter-spacing: 0.13em;
   color: #95543e;
   text-transform: uppercase;
-}
-.topbar-project {
-  font-size: 0.84rem;
-  color: #5d5048;
-  font-weight: 600;
-}
-.topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.mode-pill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 14px;
-  border-radius: 99px;
-  background: #faf7ef;
-  border: 1px solid #f3e9da;
-  box-shadow: 0 3px 7px #8f72563a;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #42352e;
-}
-.round-avatar {
-  border: 0;
-  background: linear-gradient(150deg, #ce7652, #9f452e);
-  color: #fff;
-  font-family: Georgia, serif;
-  font-size: 1.3rem;
-  font-weight: bold;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  box-shadow: 0 4px 7px #77452e63;
 }
 .studio-main {
   width: 100%;
@@ -302,6 +250,7 @@ p {
   gap: 6px;
 }
 .mobile-menu,
+.mobile-close,
 .mobile-scrim {
   display: none;
 }
@@ -410,6 +359,9 @@ p {
   background: #eee2d5;
 }
 .mobile-menu.icon-button {
+  display: none;
+}
+.mobile-close.icon-button {
   display: none;
 }
 .panel {
@@ -1650,7 +1602,6 @@ p {
     padding-left: 27px;
     padding-right: 27px;
   }
-  .studio-topbar,
   .studio-footer {
     padding-left: 27px;
     padding-right: 27px;
@@ -1774,34 +1725,23 @@ p {
   .mobile-menu.icon-button {
     display: grid;
     place-items: center;
+    position: sticky;
+    top: 12px;
+    z-index: 9;
+    flex: none;
+    align-self: flex-start;
+    width: 40px;
+    height: 40px;
+    margin: 12px 0 0 17px;
+    background: var(--ivory);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
   }
-  .studio-topbar {
-    height: 67px;
-    padding: 0 17px;
-    gap: 9px;
-  }
-  .topbar-context {
-    flex: 1;
-    min-width: 0;
-  }
-  .topbar-project {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .topbar-right {
-    gap: 8px;
-  }
-  .mode-pill {
-    padding: 8px;
-    font-size: 0;
-  }
-  .mode-pill .status-dot {
-    margin: 0;
-  }
-  .round-avatar {
-    width: 34px;
-    height: 34px;
+  .mobile-close.icon-button {
+    display: grid;
+    position: absolute;
+    top: 20px;
+    right: 15px;
   }
   .page {
     padding: 26px 17px 50px;

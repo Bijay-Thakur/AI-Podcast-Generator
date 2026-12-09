@@ -32,6 +32,8 @@ The interface uses `styles/clay.css` tokens for cream background (`#F5F1E8`), iv
 
 Captured from the running local stack in the VS Code integrated browser and cropped to the app viewport. Desktop captures are approximately 1644 × 878; narrow captures are approximately 434 × 878. The project content shown comes from the existing local demo render. The screenshots show the visible viewport rather than a full-page scroll capture.
 
+These captures document the initial editorial layout. A later branding refinement replaced the sidebar icon with `public/brand/microphone-logo.png` and removed the desktop top bar. The current headerless home and projects screens were inspected at desktop width in the VS Code integrated browser, and the mobile menu was opened and closed in Brave at a narrow viewport. The older captures below retain the former header and icon.
+
 | Page | Desktop | Narrow |
 |---|---|---|
 | Home | [desktop](screenshots/editorial-clay/home-desktop.png) | [narrow](screenshots/editorial-clay/home-mobile.png) |

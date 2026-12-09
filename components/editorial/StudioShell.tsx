@@ -9,7 +9,6 @@ import {
   FolderOpen,
   Home,
   Menu,
-  Mic2,
   Settings2,
   X,
 } from "lucide-react";
@@ -61,12 +60,24 @@ export function StudioShell({
         aria-label="Main navigation"
       >
         <button
+          className="mobile-close icon-button"
+          aria-label="Close navigation"
+          onClick={() => setMenuOpen(false)}
+        >
+          <X size={20} />
+        </button>
+        <button
           className="brand"
           onClick={() => move("home")}
           aria-label="VoxGen home"
         >
           <span className="brand-mark">
-            <Mic2 size={24} />
+            <img
+              src="/brand/microphone-logo.png"
+              alt=""
+              width="48"
+              height="48"
+            />
           </span>
           <span>
             <strong>VoxGen</strong>
@@ -132,44 +143,14 @@ export function StudioShell({
         </div>
       </aside>
       <div className="studio-workspace">
-        <header className="studio-topbar">
-          <button
-            className="mobile-menu icon-button"
-            aria-label={menuOpen ? "Close navigation" : "Open navigation"}
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            {menuOpen ? <X /> : <Menu />}
-          </button>
-          <div className="topbar-context">
-            <span className="eyebrow">
-              VOXGEN /{" "}
-              {studio.page === "new" || studio.page === "setup"
-                ? "EPISODE SETUP"
-                : studio.page.replace(/_/g, " ").toUpperCase()}
-            </span>
-            <span className="topbar-project">
-              {studio.project?.title || "Your local workspace"}
-              {studio.dirty && (
-                <b className="unsaved-label"> · Unsaved edits</b>
-              )}
-            </span>
-          </div>
-          <div className="topbar-right">
-            <button className="mode-pill" onClick={() => move("settings")}>
-              <span
-                className={`status-dot ${studio.ready?.status === "ready" ? "good" : "warn"}`}
-              />
-              Local mode
-            </button>
-            <button
-              className="round-avatar"
-              onClick={() => move("settings")}
-              aria-label="Open settings"
-            >
-              V
-            </button>
-          </div>
-        </header>
+        <button
+          className="mobile-menu icon-button"
+          aria-label="Open navigation"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(true)}
+        >
+          <Menu size={21} />
+        </button>
         {studio.error && (
           <div className="global-error" role="alert">
             <span>{studio.error}</span>

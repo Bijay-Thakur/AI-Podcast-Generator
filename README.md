@@ -1,56 +1,103 @@
-# VoxGen Local
+<div align="center">
+  <img src="public/brand/microphone-logo.png" alt="VoxGen microphone logo" width="112" />
+  <h1>VoxGen Local</h1>
+  <p><strong>A private podcast production studio powered by models running on your computer.</strong></p>
+  <p>Plan an episode, write a two-speaker script, create voices, listen, and export.</p>
+</div>
 
-VoxGen Local is an in-progress, single-user podcast studio for a Windows workstation. It keeps projects and generated audio on the local machine. Dialogue generation uses a locally running Ollama model; speech uses a separately installed VoiceStudio engine. There is no hosted inference fallback in the new UI. **This branch is a development candidate, not a certified release.** The original public Vercel deployment remains on `main` and is untouched.
+> **Development status:** This feature branch is a working local development candidate, not a certified release. The existing production application on `main` remains untouched. See [verification and remaining acceptance work](docs/editorial-clay-verification.md).
 
-## What is implemented
+## The studio
 
-The local path has the Editorial Clay Studio React interface, a FastAPI `/api/v1` service, SQLite projects and immutable script revisions, a separate durable worker, an Ollama adapter, a VoiceStudio adapter, PCM audio assembly, and WAV/MP3/transcript/manifest export. The interface includes a searchable project library, episode setup, three-panel script editor, real job queue, local voice previews, timeline playback, exports, model catalog, and service diagnostics. Ollama 0.40.21 with Qwen3.5 4B and VoiceStudio 0.5.10 with KittenTTS produced a real 30-turn script and a complete 5:59 local WAV/MP3 podcast on this workstation. Python 3.12, offline operation, fresh Windows setup, full browser journey, listening QA, and accessibility acceptance remain unverified. See [verification report](docs/verification-report.md) and [design verification](docs/editorial-clay-verification.md).
+VoxGen Local pairs an editorial clay interface with a loopback FastAPI service. It stores projects, script revisions, jobs, and generated media on your machine. Script generation calls a locally installed Ollama model. Voice generation calls a separately installed VoiceStudio service using KittenTTS. The local workflow has no hosted inference fallback or provider API keys.
 
-## Windows development setup
+| Stage   | What you can do                                                                                                |
+| ------- | -------------------------------------------------------------------------------------------------------------- |
+| Plan    | Create and search projects; set the topic, audience, tone, length, and two speakers.                           |
+| Write   | Generate a structured script with Ollama; edit turns, save revisions, refine sections, and approve a revision. |
+| Produce | Preview installed voices, submit a render job, and follow real worker progress.                                |
+| Listen  | Play the generated audio with a measured speaker timeline and synchronized transcript.                         |
+| Export  | Download WAV, MP3, transcript, and render manifest artifacts.                                                  |
 
-Run these commands in PowerShell from the repository root after reviewing third-party terms. Downloads are manual; these scripts never accept licenses or fetch models for you.
+The sidebar also provides model details and readiness diagnostics for Ollama, VoiceStudio, FFmpeg, the worker, storage, and the speech review gate. The interface adapts to narrow screens, with a compact menu button in place of a desktop header.
+
+## How it works
+
+```text
+Browser (Vite) ──► FastAPI on 127.0.0.1:8000 ──► SQLite + local artifacts
+                         │
+                         └──► durable worker ──► Ollama on 127.0.0.1:11434
+                                              ├──► VoiceStudio on 127.0.0.1:3900
+                                              └──► FFmpeg ──► WAV + MP3
+```
+
+The local API and worker are separate processes. Render jobs are persisted, can be retried or cancelled, and preserve the approved script revision used to make the audio. The existing `api/*.ts` handlers remain in the repository for the original production application; the local interface does not call them.
+
+## Windows quick start
+
+This development setup expects Python 3.12, Node.js, FFmpeg and `ffprobe`, Ollama, and VoiceStudio. Install those tools from their official sources. Start Ollama and VoiceStudio locally, then run the following from the repository root in PowerShell:
 
 ```powershell
-# Install Python 3.12, Node.js, FFmpeg/ffprobe and Ollama from their official sources first.
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.lock
 .\.venv\Scripts\python.exe -m pip install --no-deps -e backend
 npm.cmd ci
 ollama pull qwen3.5:4b
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\doctor.ps1
-```
-
-Install a pinned VoiceStudio Windows release separately, review its AGPL license and the exact KittenTTS Mini 0.8 checkpoint terms, install that engine, and check its available voice IDs through `http://127.0.0.1:3900/v1/audio/voices` under the `engines` entry for `kittentts`. On this workstation, VoiceStudio 0.5.10 was installed from the project's linked official mirror; the original upstream GitHub URL was unavailable on 2026-12-08. The downloaded `kitten_tts_mini_v0_8.onnx` checkpoint at Hugging Face revision `c02725660cea441db4c383af69f1f26f5cd00947` has SHA-256 `0f5bbae4fc4800c98dbc544a87ecfa79510de2fb8222db30d12e5bfe9177df91` (`voices.npz`: `40ad2638952b77b7b2f30127e2608e169fc69dd256b53bd8aaa3409a33193c42`). VoxGen hashes the installed ONNX file itself. In Local models, explicitly record your personal-use review. That local record unlocks rendering and voice preview for the exact checkpoint; a changed file requires another review. The older environment-variable review mechanism remains available for manual development setup.
-
-```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1
 ```
 
-Open `http://127.0.0.1:5173`. The API and worker bind only to loopback. The browser talks to FastAPI through the Vite proxy. If a service is missing, the UI shows a readiness warning. To use a different local data directory, run `scripts\dev.ps1 -DataDir 'D:\your-private-voxgen-data'`. Otherwise data lives under `%LOCALAPPDATA%\VoxGen`. If VoiceStudio keeps its model cache elsewhere, set `VOXGEN_KITTEN_CHECKPOINT_PATH` to the exact installed ONNX file before starting VoxGen. Do not place the data directory in Git.
+Open **http://127.0.0.1:5173**. The development script starts the API, worker, and Vite; it does not install models or start Ollama or VoiceStudio. If something is unavailable, open **Settings & readiness** for the current status.
 
-On this workstation, the development script also discovers the portable FFmpeg 9.1 essentials build under ignored `local-data\tools\ffmpeg\ffmpeg-9.1-essentials_build\bin`. The portable ZIP SHA-256 is `b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd`. This copy is for local development and is not included in Git or a VoxGen distribution.
+### Speech model and terms
 
-The local service never requests paid provider keys. The preserved `api/*.ts` serverless handlers still exist for the existing production deployment, but the local UI does not import or call them. Do not use `npm run dev:vercel` for the local workflow.
+Install a pinned VoiceStudio Windows release and KittenTTS Mini 0.8 separately. Review VoiceStudio's AGPL-3.0 license and the terms of the **exact installed speech checkpoint** for your intended use. In **Local models**, record your personal-use review; VoxGen binds it to the ONNX file's SHA-256 digest. A different checkpoint requires a new review. Rendering and voice preview stay gated until that review is recorded. See the [license inventory](docs/licensing-inventory.md) for the tested versions, hashes, sources, and unresolved distribution questions.
 
-## Test and recovery
+If VoiceStudio stores its model outside its standard cache, set `VOXGEN_KITTEN_CHECKPOINT_PATH` to the installed ONNX file before starting VoxGen. The current speech path supports English and two discovered preset voices; it does not clone voices.
+
+### Keep development data separate
+
+By default VoxGen stores data under `%LOCALAPPDATA%\VoxGen`. Use a separate directory for experiments:
 
 ```powershell
-$env:VOXGEN_DATA_DIR = "$PWD\local-data\test"
-.\.venv\Scripts\python.exe -m pytest backend\tests -q --basetemp local-data\pytest
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1 -DataDir 'D:\your-private-voxgen-data'
+```
+
+Data directories, model files, generated media, and the portable FFmpeg development copy are excluded from Git. No setup script accepts a license or downloads a model on your behalf.
+
+## Verification
+
+Run these checks from the repository root:
+
+```powershell
 npm.cmd run build
+npm.cmd run lint
+npm.cmd run test:ui
+.\.venv\Scripts\python.exe -m pytest backend\tests -q --basetemp local-data\pytest
+.\.venv\Scripts\ruff.exe check backend
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke.ps1
+```
+
+`smoke.ps1` requires the full local stack to be running and returns a failure if readiness is degraded. The [verification report](docs/verification-report.md) records an earlier real 30-turn, 5:59 WAV/MP3 render on this workstation. The [editorial UI verification](docs/editorial-clay-verification.md) lists the executed checks, screenshots, and work still needed before release. Those reports do not certify a fresh installation, complete browser journey, accessibility, offline behavior, or listening quality.
+
+## Backup and recovery
+
+The SQLite backup tool creates an integrity-checked snapshot in the selected data directory:
+
+```powershell
 .\.venv\Scripts\python.exe scripts\backup.py --data-dir "$env:LOCALAPPDATA\VoxGen"
 ```
 
-`smoke.ps1` returns nonzero when local dependencies are missing. A database backup is created with SQLite's online backup API and checked for integrity. For recovery, stop API/worker, copy the entire data directory to a safe location, verify the backup with `PRAGMA integrity_check`, and restore it to a **new** data directory first. Do not delete original media or overwrite a live database. Code rollback is `git switch main`; it does not revert the new local data schema.
+For recovery, stop the API and worker, copy the whole data directory to a safe location, verify the snapshot with SQLite `PRAGMA integrity_check`, and restore into a **new** data directory before switching over. Do not overwrite a live database or delete the original media. To roll back only the interface code, switch back to `feature/voxgen-local-first`; that does not reverse a data schema change.
 
-## Architecture and limits
+## Scope and documentation
 
-```text
-Browser/Vite → FastAPI (127.0.0.1:8000) → SQLite + local artifacts
-                                   ↘ separate worker → Ollama (127.0.0.1:11434)
-                                                     → VoiceStudio (127.0.0.1:3900)
-                                                     → FFmpeg → PCM WAV + MP3
-```
+VoxGen Local is a single-user, single-machine development product. It does not provide public network access, accounts, cloud inference, automatic model installation, voice cloning, or one-click publication. The repository's root license is unresolved, and the speech component's combined-work and redistribution implications need review before distribution.
 
-The v1 speech path is English-only, two-speaker, with discovered preset voices. Voice cloning, hosted inference, accounts, public network access, automatic model downloads, and publishing are out of scope. Jobs are single-machine and cooperative; real-model performance and audio quality must be measured before release. The project root license is unresolved; do not distribute binaries or claim commercial rights from this branch. See [license inventory](docs/licensing-inventory.md), [architecture plan](docs/architecture/VOXGEN_LOCAL_FIRST_PRODUCT_TRANSFORMATION_PLAN.md), [baseline audit](docs/baseline-audit.md), and [API reference](docs/api.md).
+- [Architecture plan](docs/architecture/VOXGEN_LOCAL_FIRST_PRODUCT_TRANSFORMATION_PLAN.md)
+- [API reference](docs/api.md)
+- [Baseline audit](docs/baseline-audit.md)
+- [License inventory](docs/licensing-inventory.md)
+- [Editorial design audit](docs/editorial-clay-audit.md)
+- [Editorial verification and screenshots](docs/editorial-clay-verification.md)
+- [Microphone logo provenance](docs/brand-asset.md)
